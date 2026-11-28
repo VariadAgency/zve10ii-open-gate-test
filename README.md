@@ -2,6 +2,8 @@
 
 <p><b>Working, with limits (2026-11-28). A port of the ArcaneLantern A6700 open-gate kit to the Sony ZV-E10 II (ILCE-ZVE10M2) firmware 1.02.</b> Independent fork: it carries the A6700 kit's method — a read-only check before any write, one USB service session per step, patches only to the running camera's memory — re-derived against the ZV-E10 II's own 1.02 firmware. Nothing is flashed. A cold boot (battery out for 10 seconds) removes every change.</p>
 
+> **Disclaimer.** Not affiliated with or endorsed by Sony. No Sony firmware or proprietary code is distributed here — only independently measured values and the authors' own programs. Personal, non-commercial interoperability research on hardware the author owns. Provided "as is", no warranty; **use entirely at your own risk** (possible malfunction, overheating, damage, lost clips, loss of warranty). See [DISCLAIMER.md](DISCLAIMER.md). Not legal advice.
+
 ## Status
 
 **4K 24p is the finished, clean result:** full-frame 3:2, 3840 × 2560, HEVC, full bottom edge, no crash, confirmed on hardware with a sample clip. 4K 50p also records at the full 3840 × 2560, but has a bottom-edge defect and needs a small crop in post. XAVC S and native 25p are not usable (see limits). It is all a RAM patch over the USB service mode, reversible by a cold boot.
