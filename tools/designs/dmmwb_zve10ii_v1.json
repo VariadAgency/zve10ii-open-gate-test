@@ -1,0 +1,102 @@
+{
+ "design": "dmmwb_zve10ii_v1",
+ "build": "zve10ii_102",
+ "camera": "ZV-E10 II (ILCE-ZVE10M2), firmware 1.02",
+ "title": "Memory-only DMM change: the movie raw write buffer (memory id 0x43e, key 0x57f) grows from 6016 x 3356 to 6016 x 3980 (23,943,680 bytes) in both layouts that offer it: group 0x88 (three units, parent key 0x6fa) and group 0x8c (parent key 0x74d)",
+ "artifact": "coprocessor RAM (the DMM server's copy of /cp/DmmCfg.bin); no file is changed",
+ "dmmcfg_sha256": "c8935365de81922f50b111980641362c6f06bae50466c5bf86ae03bc591a3d0e",
+ "cpapp_sha256": "99a1d5ac2f1c873cb560cdb8983c9f001fcdf3efbc1f0b68a323fbfb86f7331c",
+ "generated_by": "build_ogsq_zve10ii.py (manual)",
+ "ported_from": {
+  "design": "dmmwb_a6700_v1",
+  "how": "DmmCfg.bin parsed to find key 0x57f unit records; groups are 0x88/0x8c (A6700: 0x8a/0x8e), parent keys identical (0x6fa/0x74d); unit sizes identical; RAM addresses NOT pre-computed — require emulator or runtime discovery"
+ },
+ "summary": {
+  "sites": 4,
+  "bytes": 16,
+  "unit_size": 23943680,
+  "stock_unit_size": 20189696,
+  "pitch": 6016,
+  "stock_rows": 3356,
+  "new_rows": 3980,
+  "first_stage_rows_of_ogsq_zve10ii_v1": 3884,
+  "first_stage_bytes": 23366144
+ },
+ "dmm_structure": {
+  "groups": {
+   "0x88": {"parent_key": "0x6fa", "parent_size": 74448896, "units": 3},
+   "0x8c": {"parent_key": "0x74d", "parent_size": 81788928, "units": 1}
+  },
+  "total_unit_records": 1010,
+  "key_0x57f_indices": [883, 884, 885, 893],
+  "key_0x57f_groups": ["0x88", "0x88", "0x88", "0x8c"],
+  "dmmcfg_file_offsets": {
+   "unit_record_0": "0x7b98",
+   "unit_record_1": "0x7bac",
+   "unit_record_2": "0x7bc0",
+   "unit_record_3": "0x7df0"
+  },
+  "size_field_file_offsets": {
+   "site_0": "0x7ba4",
+   "site_1": "0x7bb8",
+   "site_2": "0x7bcc",
+   "site_3": "0x7dfc"
+  }
+ },
+ "ram_addresses": {
+  "unit_records_base": "0x02148f1c",
+  "discovery_method": "runtime scan 2026-11-28: searched CP 0x02100000-0x02200000 for stock size 0x01341200; found 4 key-0x57f records at confirmed addresses; original match_thumb estimate was +0xA8C/+0xADC off",
+  "glob_offset": "0x1c5c68",
+  "G_WS": "0x01638724",
+  "G_UNITS": "0x01638278"
+ },
+ "sites": [
+  {
+   "ram_address": "0x0214deb0",
+   "what": "size of a key 0x57f record of group 0x88 (parent key 0x6fa)",
+   "unit_record_index": 883,
+   "ram_offset_from_unit_base": "0x4f94",
+   "dmmcfg_file_offset": "0x7ba4",
+   "old": "00123401",
+   "new": "005a6d01",
+   "old_value": 20189696,
+   "new_value": 23943680
+  },
+  {
+   "ram_address": "0x0214dec4",
+   "what": "size of a key 0x57f record of group 0x88 (parent key 0x6fa)",
+   "unit_record_index": 884,
+   "ram_offset_from_unit_base": "0x4fa8",
+   "dmmcfg_file_offset": "0x7bb8",
+   "old": "00123401",
+   "new": "005a6d01",
+   "old_value": 20189696,
+   "new_value": 23943680
+  },
+  {
+   "ram_address": "0x0214ded8",
+   "what": "size of a key 0x57f record of group 0x88 (parent key 0x6fa)",
+   "unit_record_index": 885,
+   "ram_offset_from_unit_base": "0x4fbc",
+   "dmmcfg_file_offset": "0x7bcc",
+   "old": "00123401",
+   "new": "005a6d01",
+   "old_value": 20189696,
+   "new_value": 23943680
+  },
+  {
+   "ram_address": "0x0214dfc8",
+   "what": "size of a key 0x57f record of group 0x8c (parent key 0x74d)",
+   "unit_record_index": 893,
+   "ram_offset_from_unit_base": "0x50ac",
+   "dmmcfg_file_offset": "0x7dfc",
+   "old": "00123401",
+   "new": "005a6d01",
+   "old_value": 20189696,
+   "new_value": 23943680
+  }
+ ],
+ "precondition": "no unit object of key 0x57f, 0x634 or 0x635 exists in a division still in force when the words are written",
+ "restore": "write the old words back under the same condition, or cold boot (the tables are rebuilt from /cp/DmmCfg.bin)",
+ "note": "RAM addresses found by match_thumb (A6700 2.00 → ZVE10 II 1.02), triple-validated against FX30. See ANALYSE-VERGLEICH.md §3-4 for full derivation and evidence."
+}

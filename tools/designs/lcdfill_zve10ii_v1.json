@@ -1,0 +1,131 @@
+{
+ "design": "lcdfill_zve10ii_v1",
+ "build": "zve10ii_102",
+ "camera": "ZV-E10 II (ILCE-ZVE10M2), firmware 1.02",
+ "title": "Rear screen (LCD) at 3:2 in movie mode with the focus frames: VDF fills the 3:2 panel with the 16:9 live view, and the two frame widgets expect the live view there (ZVE10 II 1.02)",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin 1.02 (ZVE10 II), its loaded image in coprocessor RAM: the words are in the file, the change is made in RAM only",
+ "artifact_sha256": "99a1d5ac2f1c873cb560cdb8983c9f001fcdf3efbc1f0b68a323fbfb86f7331c",
+ "generated_by": "build_designs_zve10ii.py",
+ "ported_from": {
+  "design": "lcdfill_a6700_v2",
+  "build": "a6700_200",
+  "note": "VDF function found at 0x1E03FC by 16-byte match (identical code in A6700/ZVE10/FX30). AF/Tracking tables by guard pattern 6b000000aa01e001."
+ },
+ "table": "VDF fit-mode table 0x1e044c (function 0x1e03fc) and the frame widgets' rectangle tables: cpActAfWindow at 0xe37620, cpActTrackingFrame at 0xe37698; 3 rows x 4 aspect columns, entry row 1 (rear 3:2 panel), column 3 (16:9)",
+ "summary": {
+  "sites": 5,
+  "bytes": 20,
+  "guards": 10,
+  "panel": "rear LCD, 3:2 (panel code 1, expected)",
+  "picture": "16:9 live view (picture code 2)",
+  "fit_stock": "letterbox (3)",
+  "fit_new": "fill (0)",
+  "frame_rectangle_stock": [
+   0,
+   38,
+   640,
+   404
+  ],
+  "frame_rectangle_new": [
+   0,
+   0,
+   640,
+   480
+  ],
+  "viewfinder": "unchanged: a 4:3 panel (panel code 0) keeps the 16:9 letterbox",
+  "goes_with": [
+   "the ZVE10 II open-gate state"
+  ]
+ },
+ "while_applied": "every 16:9 picture on the rear screen is stretched over the 3:2 panel (other movie formats and 16:9 playback look wrong there until the step is put back); the viewfinder and HDMI are unchanged",
+ "not_shown": [
+  "anything on a camera by us",
+  "the rear panel type byte (expected 3 = 3:2 from Sony's 1,036,800 dots = 720 x 480; a dump should read it)",
+  "that the frame widgets use row 1 on this body (a model word; carried over from the A6700)"
+ ],
+ "sites": [
+  {
+   "ram_address": "0x1e0450",
+   "old": "03000000",
+   "new": "00000000",
+   "note": "VDF fit mode for a 16:9 picture on a 3:2 panel (table 0x1e044c for picture code 2, entry for panel code 1): 3 letterbox to 0 fill. ✅ verified in the file"
+  },
+  {
+   "ram_address": "0xe37658",
+   "old": "00002600",
+   "new": "00000000",
+   "note": "cpActAfWindow (focus area frames), check 0x128530: expected live-view rectangle for a 16:9 picture on the rear 3:2 panel (row 1, column 3), x, y: stock (0, 38, 640, 404) to (0, 0, 640, 480). ✅ verified in the file"
+  },
+  {
+   "ram_address": "0xe3765c",
+   "old": "80029401",
+   "new": "8002e001",
+   "note": "cpActAfWindow (focus area frames), check 0x128530: expected live-view rectangle for a 16:9 picture on the rear 3:2 panel (row 1, column 3), w, h: stock (0, 38, 640, 404) to (0, 0, 640, 480). ✅ verified in the file"
+  },
+  {
+   "ram_address": "0xe376d0",
+   "old": "00002600",
+   "new": "00000000",
+   "note": "cpActTrackingFrame (tracking and face frames), check 0x129468: expected live-view rectangle for a 16:9 picture on the rear 3:2 panel (row 1, column 3), x, y: stock (0, 38, 640, 404) to (0, 0, 640, 480). ✅ verified in the file"
+  },
+  {
+   "ram_address": "0xe376d4",
+   "old": "80029401",
+   "new": "8002e001",
+   "note": "cpActTrackingFrame (tracking and face frames), check 0x129468: expected live-view rectangle for a 16:9 picture on the rear 3:2 panel (row 1, column 3), w, h: stock (0, 38, 640, 404) to (0, 0, 640, 480). ✅ verified in the file"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x1e03fc",
+   "bytes": "02468a4201d1002070470020052918d8",
+   "note": "first 16 bytes of the fit-mode function 0x1e03fc, as in the file"
+  },
+  {
+   "ram_address": "0x1e043c",
+   "bytes": "022070470020032a38bf0320704700bf",
+   "note": "last 16 bytes of the fit-mode function before its tables, as in the file"
+  },
+  {
+   "ram_address": "0x1e044c",
+   "bytes": "03000000",
+   "note": "picture code 2 (16:9), panel code 0 (4:3): 3 letterbox (the viewfinder's entry, left alone), as in the file"
+  },
+  {
+   "ram_address": "0x1e0454",
+   "bytes": "00000000000000000000000002000000",
+   "note": "picture code 2, panel codes 2 to 5, as in the file"
+  },
+  {
+   "ram_address": "0x1e0464",
+   "bytes": "03000000000000000200000000000000",
+   "note": "the table for picture code 1 (3:2), panel codes 0 to 3, as in the file"
+  },
+  {
+   "ram_address": "0x1e076c",
+   "bytes": "4ff0090e08bf102007e001204ff0010e",
+   "note": "the picture-ratio function's 16:9 constants, as in the file"
+  },
+  {
+   "ram_address": "0xe37650",
+   "bytes": "6b000000aa01e001",
+   "note": "cpActAfWindow: the entry before (1:1 on the rear 3:2 panel: 107, 0, 426, 480), as in the file"
+  },
+  {
+   "ram_address": "0xe37660",
+   "bytes": "0000320080027c01",
+   "note": "cpActAfWindow: the entry after (row 2), as in the file"
+  },
+  {
+   "ram_address": "0xe376c8",
+   "bytes": "6b000000aa01e001",
+   "note": "cpActTrackingFrame: the entry before (1:1 on the rear 3:2 panel: 107, 0, 426, 480), as in the file"
+  },
+  {
+   "ram_address": "0xe376d8",
+   "bytes": "0000320080027c01",
+   "note": "cpActTrackingFrame: the entry after (row 2), as in the file"
+  }
+ ]
+}

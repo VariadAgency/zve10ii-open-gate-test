@@ -1,2 +1,0 @@
--r ../windows/requirements.txt
-libusb-package==1.0.30.1

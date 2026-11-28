@@ -1,5 +1,0 @@
-#!/bin/bash
-# A6700 (firmware 2.00): DIAGNOSTIC 2, NOT A STATE TO SHOOT WITH AND NOT MEANT TO RECORD (for open gate itself run open_gate_apply): diagnostic 1 plus the output size 3840x2560 (L13 + L5 + L16), WITHOUT the encoder step, then one read-only session. Expected, and the correct result: a steady picture, and a recording that STOPS BY ITSELF AFTER ABOUT A SECOND (the encoder is still set for 2,160 rows). A tester's A6700 gave this result on 2026-11-27.
-# WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock; whether the power switch alone does on the A6700 is not known.
-cd "$(dirname "$0")" || exit 1
-exec "$PWD/run.sh" apply test2 "$@"

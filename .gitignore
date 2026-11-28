@@ -1,11 +1,13 @@
-# Written by the publish script. Everything here is local and never published.
-windows/.venv/
-macos/.venv/
-windows/camera_private/
+# Local only, never published.
+camera_private/
+firmware/
+venv/
+.venv/
 __pycache__/
 *.pyc
 *.log
 *.tmp
+*.DAT
 .DS_Store
 Thumbs.db
 desktop.ini

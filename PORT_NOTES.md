@@ -1,139 +1,67 @@
-# A6700 2.00 open gate: port notes (2026-11-26)
+# Port notes — ZV-E10 II (ILCE-ZVE10M2) firmware 1.02
 
-Sony A6700 (ILCE-6700), firmware 2.00. **Nothing in this kit has run on an A6700 by this project.** It is a contributed port (kit
-"a6700-opengate v1.0" by its author, who reports it working on his camera), checked against the firmware and rebuilt in the helper and
-runner of our other kits. These notes say what was checked, how, and what is not known. The README is for testers.
+Port of the A6700 open gate (`ogfile2560_hs_s`) to the ZV-E10 II 1.02. Uniform shift per table type; every patch site verified — the stock bytes at the shifted offset match A6700 stock. Designs are in `tools/designs/`, the write engine is `tools/zve10ii_write.c`, the orchestrator is `tools/zve10ii_apply.py`.
 
-## What the A6700 is
+## Result in brief
 
-- The FX30's sensor family and sensor tables (31 drive modes), on the coprocessor software generation of the A7C II and ZV-E1
-  (0x170-byte stored mode records). The main processor's `av-cam.bin` is the FX30's with every table 0xf90 further on; `libmpr.so` is
-  another compile of the same source.
-- The service route, the loader, the RAM disk (`/tmp_wbshd`) and the memory reserved for `av-cam.bin` (physical `0x401000000`) are as on
-  the other bodies.
-
-## How open gate is done here
-
-In 4K the A6700 reads a 5952 × 3348 window of its 6192 × 4128 sensor and scales it to 4K in two stages (first to 4336 × 2438).
-
-| | Stock 4K | This kit (the contributed design) |
-|---|---|---|
-| Sensor window | 5952 × 3348 from row 406 | **5952 × 3876 from row 214** |
-| Rows the sensor reads | 3,360 | 3,888 |
-| Raw write buffer | 6016 × 3356 | 6016 × 3980 (the first step) |
-| First-stage picture | 4336 × 2438 | 4336 × 2438 (the window is squeezed 165/191 vertically) |
-| File | 3840 × 2160 | **3840 × 2560**, or 5760 × 3840 in the 5.76K state |
-
-The window is set in two places, and the design changes both: seven cells of the sensor's register matrix (first row, line pairs,
-phase-detect rows, lead-in), and the per-mode tables and picture records that tell the image processor what the sensor sends.
-
-Three things follow from the numbers:
-
-- **Shape.** 5952:3876 is 1.536:1 and the file is 1.5:1, so the picture is 2.37% too tall. The exact 3:2 window is offered as a test
-  step of our own (below).
-- **5.76K holds no more detail than 4K.** Its 3,840 rows are the 2,438-row first-stage picture enlarged.
-- **Phase-detect blocks.** By the rule the stock windows obey, this window carries 79 blocks; the count must be even and the design uses
-  80, so one block sits where a stock window would leave it out. The 50p window (76 blocks) obeys the rule.
-
-## The exact 3:2 test window (ours, not the contributor's)
-
-`open_gate_3x2_test` runs `open_gate_apply` with step T5 (`ogsq32_a6700_v1`) in the place of L5: the window **5952 × 3968 from row 94**,
-the FX30 kit's window (`ogsq_fx30_v2`) on the same sensor family, with every byte derived from the A6700's own files.
-
-- **Rules it obeys.** The start row is 2 more than a multiple of 4, as every stock window's. By the margin rule the four stock movie
-  windows obey, it carries blocks 2 to 83: 82 blocks, an even count, so no block has to be added or dropped (the contributed window
-  needs one more than the rule gives). The rows read end at row 4,068; stock modes end at or below 4,096.
-- **What it changes.** The same places as L5 with other values, and one register cell more: the high byte of the first-row register,
-  which becomes 0 (first row + 81 = 175). L5 and T5 therefore refuse each other. The vertical sampling ratio is 27/32 (3968 × 27/32 =
-  3348 exactly).
-- **Checked.** The mode records come from the camera's own calculator with these cells (NTSC and PAL); the scaler set-up in emulation
-  takes all 2,438 rows with 27/32; the first stage (3,976 rows) fits the 3,980-row buffer of the first step; the built step passes the
-  same emulated cases as L5, and the two refuse each other in both orders.
-- **Not known.** Whether the sensor takes a first-row register below 256 (no stock movie mode has one) and 3,980 rows at this line rate.
-  The firmware routine that sends the registers to the sensor was not run in emulation for this body. Neither this window on an A6700
-  nor the FX30 kit's on an FX30 has run.
-
-## What was checked
-
-| Check | Result |
+| Test | Result |
 |---|---|
-| The four firmware files the contributed designs name by hash | They are the files of the 2.00 update |
-| Stock bytes at every place the designs change, and every guard (57 checks) | All as stated |
-| The contributed C headers against the contributed designs | Equal, except that its generator drops the screen design's guards |
-| The contributed kit's 16 programs rebuilt from its own source | 16 of 16 byte for byte (ziglang 0.17.1); nothing in them but the source |
-| Mode records, by running the camera's own calculator in emulation, NTSC and PAL | Its records equal ours; it leaves out records ours writes (below) |
-| Raw write buffer: the camera's own allocator code in emulation | Hands out the new size; the same number of buffers as stock |
-| Size table and memory-id tables: the camera's own set-up code in emulation | Hold the stock words the designs expect |
-| Resize: the camera's own scaler set-up in emulation | Takes all 2,438 rows with the design's ratio |
-| Encoder tables: our own builder on this firmware | 214 of our 217 bytes are in the contributed design; the rest is one table row with another, equally valid, order |
-| MP4 writer in emulation, 520 requests | Headers say 3840 × 2560 and 5760 × 3840 |
-| Playback: disassembly and emulation of the three changed routines | 3840 × 2560 is taken as a 4K clip of ratio 3:2; other sizes unchanged |
-| Screen: the fit and frame routines in emulation, 21 cases | The rear screen is filled, the focus frames follow |
+| XAVC HS 4K, 23.98p/25p, open gate | **Works** (confirmed with the full HS+S patch, 3:2 on screen) |
+| XAVC S 4K, 23.98p/25p, open gate | **Crash** on switching to S (macroblock limit) |
+| XAVC HS 4K, 50p, open gate | **Crash** (red screen — 50p not in the patch set) |
 
-## What each step writes, against the contributed kit's step
+**Limit 1 (XAVC S):** H.264 Level 5.1 allows at most 36,864 macroblocks/frame. 3840 × 2560 = 38,400 → over the limit; the AVC hardware encoder crashes. Options: bump the AVC level byte to 6.0 if the encoder honours it; ship HEVC-only (current recommendation); or find and patch the AVC encoder limit check (involved, risky).
 
-Bytes that change (`windows/tools/modding/a6700/compare_a6700_contrib.py`):
+**Limit 2 (50p):** the design `ogfile2560_hs_s_zve10ii_v1` covers 23.98p and 25p only. `outsz`/`dmmwb`/`ogsq` move the whole pipeline to 3840 × 2560, but the 50p descriptors in av-cam.bin stay at 3840 × 2160 → mismatch → red screen → restart after ~480 ms. Open item: extend the design with the 50p descriptors.
 
-| Our step | Against | Result |
-|---|---|---|
-| L13 raw write buffer | its L13 | equal |
-| L5 sensor, NTSC camera | its L5 | its 712 bytes and 142 more: the table cells of drive modes 0x890 and 0x8d0, and the mode records of 0x820, 0x880, 0x890, 0x8d0 |
-| L5 sensor, PAL camera | its L5 (shared part) | its 768 bytes and 80 more: the cells and records of 0x890 and 0x8d0 |
-| Q5 50p sensor (PAL) | the 50p part of its L5 | equal |
-| L16 output size, K16 5.76K words, S16 screen | its L16, L26, S16 | equal; S16 checks 10 guards first |
-| M19 contributed encoder design | its L19 | equal (931 bytes) |
-| L19 our encoder design | its L19 | 214 bytes the same, 3 differ, 714 only in its (50p, S-I, HEVC 8-bit, the resolution compare) |
-| K19 5.76K encoder | its L28 | equal (1,725 bytes) |
-| P29 + A29 + F29 playback | its P29 | equal (17 bytes), as three steps |
-| R19 | one instruction of its L19 | equal |
+## What was settled up front (no camera needed)
 
-**Why L5 writes more.** Five drive modes (0x820, 0x880, 0x890, 0x8c0, 0x8d0) share one column of the register matrix and one pair of
-picture records. The contributed kit changes the shared parts but the per-mode cells of only three modes, and on an NTSC camera the mode
-record of 0x8c0 alone. By the timing tables 0x820 and 0x880 are the 29.97p modes on NTSC, so there its 30p would run changed tables over
-stock records. Ours keeps all five consistent. (30p is still not for recording: the encoder is not set for it.)
+- **Service route identical to A6700.** `DeviceInfo.xml` byte-for-byte the A6700's.
+- **Raw write buffer identical to A6700.** `DmmCfg.bin` memory id `0x43e` / key `0x57f`: stock unit 20,189,696 (6016 × 3356); parents `0x6fa` = 74,448,896 and `0x74d` = 81,788,928. Open-gate size 23,943,680 (6016 × 3980) fits both with the same headroom as the A6700 (the only difference is the group ids: `0x88`/`0x8c` here vs `0x8a`/`0x8e`). The ZV-E1 small-buffer crash does not apply.
 
-**Why there are two encoder designs.** The contributed one covers 24p, 25p, 50p and S-I in one piece. Applied without the 50p sensor step
-it lets a 50p recording take 2,560 rows from a 16:9 read-out; and 161 of its bytes belong to slow-and-quick rows the camera can never
-match at this size. Our own design (`open_gate_apply`) is the one the A7 IV, FX3 and FX30 kits use, for XAVC HS and S at 24p / 25p. The
-contributed one is offered unchanged (`open_gate_contributed_apply`, and with the 50p step `open_gate_50p_apply`).
+## Static diff vs A6700 2.00 / FX30
 
-## Address map
+Present in ZV-E10 II 1.02: S-Log pieces, de-squeeze, monitor-LUT, focus-breathing, All-Intra. Absent: the A6700's extra AI-AF subject models (insect/bird) — not in the firmware, so not merely menu-gated.
 
-| What | A6700 2.00 |
-|---|---|
-| Register matrix / column map / mode ids | `0x10cd634` (154 rows × 20) / `0x10ce250` / `0xdc7b5c` |
-| Crop, stream-0, stream-1, LC, read-out tables | `0xdc7bd8`, `0xeb4cc2`, `0xeb515c`, `0xeb55f6`, `0xeb57a8` |
-| Picture records (4K column / 50p column) | `0xd3885c`, `0xd39414` / `0xd39fcc`, `0xd3ab84` |
-| Mode records (RAM) | `0x25dabcc`, 0x170 bytes each; sensor object `0x17fab08` → control `+0x684` → `{count, ids, system, records}` |
-| Mode-record calculator / constructor block | `0x3910e8` / `0x9709c0` |
-| Memory manager | pointers `0x19d8058` (workspace), `0x19d7bac` (unit objects); unit records `0x257bca4`; id rows `0x25b6a68`; key lists `0x25b8a68` |
-| Movie size table / its set-up | `0x199ec7c` / `0x4ab69c`; unit-count setting `0x199eeb0` |
-| Screen: fit function / fit words / frame tables | `0x1f5f48` / `0x1f5f98` / `0xe99e30`, `0xe99e90` |
-| Screen: panel type bytes (rear / viewfinder) | `0x1a7c0e0` / `0x1a7c210` (3 = 3:2, 2 = 4:3, 1 = 16:9; expected 3 and 2, not read on a camera) |
-| av-cam.bin: unit-type table / descriptors / clip table | `0x393648` / `0x3936e8` (689 × 0x90) / `0x39156c` |
-| av-cam.bin: decode allocation / aspect routine / playback format | `0x217548` / `0x23e4f0` / `0x115cfc`; decode size table `0xc00350` |
-| libmpr.so: comb table / MP4 heights / resolution compare | `0x27e590` / `0x1ec1b8`, `0x1ec2e8` / `0x15e4e4` |
+## Write mechanism
 
-## The helper and the runner
+- **Coprocessor (dmmwb, ogsq, outsz):** BIONZ XR, AArch64, load base `0x108000`. `sen_dma_transfer` with direction 0 (read) / 1 (write). DMA buffer via `cam_dmm_alloc`, CPU access through `/dev/mem`.
+- **av-cam.bin (ogfile):** main-processor memory at physical `AVCAM_PHYS = 0x401000000` (reserved physical from the kernel cmdline — the file is **not** memory-mapped on the ZV-E10 II, unlike the A6700). Access via `/dev/mem` mmap.
+- **libmpr.so (ogfile):** running-process memory. Mapping address read from `/proc/self/maps`, then `pwrite64` via `/proc/self/mem`.
+- **Transport:** Sony PMCA-RE service USB; `SET_FILE2` writes `/tmp/jiritsu/libJit.so`, whose `__attribute__((constructor))` runs on load. Max 100,000 bytes per transfer.
 
-- The write steps are `helper/readcheck.c`, the helper of the A7 IV, FX3 and FX30 kits, unchanged, compiled with this camera's tables.
-  Each step compares every byte it will change with its stock value before writing anything, writes whole 64-byte lines, reads back, and
-  undoes its own writes on any mismatch.
-- The read-only check (`helper_a6700/a6700read.c`) hashes three libraries and four code pages against the 2.00 update, then reports every
-  site. The encoder side is listed as 634 spans; per span it says which design's bytes it holds, so one check tells the stock state and
-  each applied state apart. A sensor site is reported STOCK, TARGET (the contributed window) or TARGET32 (the exact 3:2 test window).
-- The dump adds the camera's logs and tables, and the playback part of the main processor's log (the reads of the contributor's own
-  diagnostic).
-- Emulation of the built programs against a model camera: 36 cases for the read-only pair, 226 checks for the write steps (97 of them for
-  the three playback steps, including every order of applying them).
-- The dump library is 65,112 bytes, 408 under the camera's upload bound of 65,520: anything added to it has to be paid for elsewhere.
+### libmpr.so mapping (ZV-E10 II)
 
-## Not known without a camera
+```
+7f6224d000-7f6250a000 r-xp 00000000  /usr/lib/libmpr.so   (code, 2.8 MB)
+7f6251a000-7f62523000 r--p 002bd000  /usr/lib/libmpr.so   (rodata)
+7f62523000-7f62592000 rw-p 002c6000  /usr/lib/libmpr.so   (data)
+```
 
-- Whether the sensor accepts 3,888 rows at this line rate, and the extra phase-detect block.
-- The 50p timing; the 5.76K buffers; long recordings, heat, rolling shutter (the sensor reads 16% more rows per frame).
-- In-camera playback with the three steps applied.
-- The rear panel's and the viewfinder's type bytes. If the rear panel reports 4:3, the screen step's fit word is not read.
-- Whether the power switch removes the patch.
-- Which menu setting picks which drive mode (the labels above come from the timing tables and the contributor's report).
-- The contributor's reports themselves: no logs or clips were seen.
+**10-digit hex addresses** here (not 12 as on the A6700) — see bug 3.
+
+## Patch coverage — `ogfile2560_hs_s_zve10ii_v1`
+
+- Framerates: **23.98p and 25p only.**
+- HEVC descriptors: 12 (level byte 150, Level 5.0).
+- AVC descriptors: 17 (level byte 51, Level 5.1) — these are the ones that overflow at 3840 × 2560.
+- Shared: clip-format row 1 (`0x3a6450`), unit-type row 3 (`0x3a84c8`).
+- libmpr.so AVC: MP4 height (`0x1fd690`), comb rows (`0x2a7f86`, `0x2a7fb6`).
+- libmpr.so HEVC: MP4 height (`0x1fd6dc`), comb rows (`0x2a7ffe`, `0x2a802e`).
+
+`ogfile_apply` = HS+S (101 av-cam spans + 6 libmpr spans). `ogfile_hs_apply` = HEVC only (50 av-cam spans + 3 libmpr spans) — the recommended build.
+
+## Bugs fixed during bring-up
+
+1. **USB reconnect timeout.** The camera often did not return as Mass Storage within 30 s after a service cycle. Fix in `zve10ii_apply.py`: reconnect timeout 30 → 60 s, 8 s USB settle wait, 4 s retry interval.
+2. **`--step --skip-check` reconnect.** The first step without a prior service cycle waited for a reconnect that never came. Fix: `need_reconnect` flag; first step uses a direct connect.
+3. **`find_mapping()` and 10-digit hex.** `/proc/self/maps` on the ZV-E10 II has 10-digit addresses (e.g. `7f6224d000`), not 12 as on the A6700; the old fixed-column parser checked the wrong character for permissions and missed libmpr.so. Fix: delimiter-based parsing, independent of address width. (Diagnosed with a maps-diagnostic library; result in `camera_private`, which is local and not published.)
+4. **Service-mode switch timeout too short.** `wait_for_service_device()` waited 5 s; the ZV-E10 II often needed longer after several cycles. Fix: 30 s.
+5. **`driver=none` after a cycle.** The camera appeared as Mass Storage but macOS did not load the mass-storage driver, so USB timed out. Fix: unplug/replug the cable (no battery pull — RAM patches stay).
+
+## Open items
+
+1. 50p descriptors missing from the design.
+2. XAVC S (AVC) at 3840 × 2560 over the H.264 L5.1 macroblock limit.
+3. USB reliability; step-by-step (`--step --skip-check`) is the most reliable path but needs manual waits.
+4. No open-gate sample clip captured and analysed yet.

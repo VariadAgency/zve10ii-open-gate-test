@@ -1,0 +1,61 @@
+{
+ "design": "outsz_zve10ii_v1",
+ "build": "zve10ii_102",
+ "camera": "ZV-E10 II (ILCE-ZVE10M2), firmware 1.02",
+ "title": "Output size of the stock 4K size class: 3840x2160 to 3840x2560, in the coprocessor's movie size table (RAM) (ZVE10 II 1.02)",
+ "kind": "ram_words",
+ "artifact": "cpapp-b.bin, RAM only (tables the coprocessor builds after start-up; none of the words is in the file)",
+ "artifact_sha256": "99a1d5ac2f1c873cb560cdb8983c9f001fcdf3efbc1f0b68a323fbfb86f7331c",
+ "generated_by": "build_designs_zve10ii.py",
+ "ported_from": {
+  "design": "outsz2560_a6700_v1",
+  "build": "a6700_200",
+  "note": "table base found by matching two independent functions that load it: A6700 0x49CF50 → ZVE10 0x469DB4, A6700 0x4A8220 → ZVE10 0x475B7C. Both yield R6/R0 = 0x015FEDD8 via MOVW/MOVT."
+ },
+ "table": "ZVE10 II: movie size table 0x015fedd8 (set-up NOT directly found, two accessor functions confirmed), split rule 0x4839b2",
+ "regions_a_site_or_guard_may_lie_in": {
+  "size_table": [
+   "0x015fee38",
+   "0x015feeb8"
+  ],
+  "note": "🟡 These bounds are estimated from A6700's table size + the ZVE10 base. The actual table size depends on the runtime set-up function, which was not directly identified."
+ },
+ "summary": {
+  "sites": 1,
+  "bytes": 4,
+  "output_size": [
+   3840,
+   2560
+  ],
+  "picture_bytes_at_format_code_2": 12288000,
+  "goes_with": [
+   "dmmwb_zve10ii_v1",
+   "ogsq_zve10ii_v1"
+  ]
+ },
+ "sites": [
+  {
+   "ram_address": "0x015feea4",
+   "old": "000f7008",
+   "new": "000f000a",
+   "note": "size class 3, second entry (mem_id 0x2d9): output width and height; runtime-verified 2026-11-28, +0x34 from original A6700-derived offset"
+  }
+ ],
+ "guards": [
+  {
+   "ram_address": "0x015fee9c",
+   "bytes": "000f70083e040000",
+   "note": "the entry before (3840x2160, mem_id 0x43e): runtime-verified 2026-11-28"
+  },
+  {
+   "ram_address": "0x015feea8",
+   "bytes": "d9020000",
+   "note": "this entry's memory id 0x2d9: runtime-verified 2026-11-28"
+  }
+ ],
+ "checked_against": [
+  "🟡 table base 0x015fedd8 confirmed by two independent functions (0x469DB4, 0x475B7C) loading it via MOVW/MOVT",
+  "🟡 table structure and guard bytes assumed identical to A6700 (same coprocessor code, same sensor)",
+  "❓ NOT verified by emulator (zve10ii_102 build not yet in emu_size_table.py)"
+ ]
+}
