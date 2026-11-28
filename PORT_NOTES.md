@@ -8,7 +8,8 @@ Port of the A6700 open gate to the ZV-E10 II 1.02. Uniform shift per table type;
 |---|---|
 | 4K 24p HEVC, exact 3:2 (`--exact32`) | **Clean, full 3840 × 2560**, confirmed on hardware with a sample clip |
 | 4K 50p HEVC (`--path50`) | **Records** at 3840 × 2560; bottom-edge defect below ~line 2332 → post crop; 12 of 15 bitrate/chroma modes run |
-| XAVC S / S-I, all 4K | **Crash** (see limits) |
+| XAVC S-I 4K All-Intra (`--si`) | **Port built + emulated** (19/19 sites, 0 mismatch); proven possible by an A6700 contributor's clip; **untested on this camera — needs a V90 card** |
+| Long-GOP XAVC S 4K | **Crash** (see limits) |
 | Native 25p | Not present in the HEVC menu; absent from `appFw.so` |
 
 ## Settled up front (no camera needed)
@@ -18,7 +19,8 @@ Port of the A6700 open gate to the ZV-E10 II 1.02. Uniform shift per table type;
 
 ## Verified limits
 
-- **XAVC S / S-I:** 3840 × 2560 = 38,400 macroblocks > the H.264 L5.1/L5.2 cap of 36,864. Beyond that, the AVC encoder crashes with the open-gate sensor window in general — confirmed twice on hardware, including a fully consistent 2448-line build (`--s2448only`). AVC is out; 4K open gate is a HEVC-only path. (HEVC is also nominally above Level 5.0, but the decoder tolerates it.)
+- **Long-GOP XAVC S:** 3840 × 2560 = 38,400 macroblocks > the H.264 L5.1/L5.2 cap of 36,864. Beyond that, the long-GOP AVC encoder crashes with the open-gate sensor window in general — confirmed twice on hardware, including a fully consistent 2448-line build (`--s2448only`). Long-GOP AVC is out.
+- **XAVC S-I (All-Intra) is the AVC exception.** An A6700 contributor's clip (C5114.MP4) shows S-I 4K open gate at 3840 × 2560, H.264 4:2:2 10-bit, fully decodable — the S-I encoder sets its own L6.x, so the macroblock cap doesn't bite, and intra-only avoids the long-GOP crash. Ported here (`--si`, `ogfilesi`, SHA 1eafa2b4): 19/19 sites, 0 mismatch, same S-I keys as the A6700 (105205/106/108/109), 4 descriptors + 12 profiles → 2560, core rows 1072 → 1280 (All-Intra dual-core), level not patched. **Needs a V90 card to select S-I and test on hardware** (this camera has V60 only). All-Intra runs hot → short clips.
 - **Native 25p:** XAVC HS 4K offers only 24p / 50p / 100p. The 25p record mode is absent from `appFw.so` (no frame-rate enum, no record setting), so it cannot be unlocked — only a 50p clip in a 25p timeline.
 - **100p / 120p:** likely a hardware readout limit; not built/tested.
 
@@ -61,7 +63,8 @@ All: `sudo python3 -I zve10ii_apply.py --go --firmware-shown 1.02 --hevc-only <F
 |---|---|---|---|
 | `--exact32` | 24p clean, full 3840 × 2560 | dmmwb → ogsq32 → outsz → ogfile_hs → lcdfill | ✅ |
 | `--path50` | 50p, 3840 × 2560 (crop needed) | dmmwb → ogsq50 → outsz → ogfile_hs50 → lcdfill | ✅ (12/15 modes) |
-| `--s2448` | XAVC S attempt (HEVC 2560 + AVC 2448) | dmmwb → ogsq32 → outsz → ogfile_s2448 → lcdfill | ❌ crashes |
+| `--si` | XAVC S-I 4K All-Intra, 3840 × 2560 | dmmwb → ogsq32 → outsz → ogfilesi → lcdfill | 🟡 built+emulated, needs V90 to test |
+| `--s2448` | long-GOP XAVC S attempt (HEVC 2560 + AVC 2448) | dmmwb → ogsq32 → outsz → ogfile_s2448 → lcdfill | ❌ crashes |
 | `--s2448only` | XAVC S consistent (all 2448) | dmmwb → ogsq32 → outsz2448 → ogfile_2448u → lcdfill | ❌ crashes |
 
 Before each apply: cold boot on the still position, set the format first. Each apply starts with a read-only check (VERDICT READY) and ends with a read-only dump.

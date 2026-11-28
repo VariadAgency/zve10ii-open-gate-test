@@ -27,6 +27,7 @@ build "ogfile_hs50" "STEP_OGFILE_HS50" "ogfile_hs50"
 build "ogfile_s2448" "STEP_OGFILE_S2448" "ogfile_s2448"
 build "ogfile_2448u" "STEP_OGFILE_2448U" "ogfile_2448u"
 build "outsz2448" "STEP_OUTSZ2448" "outsz2448"
+build "ogfilesi" "STEP_OGFILESI" "ogfilesi"
 build "lcdfill" "STEP_LCDFILL" "lcdfill"
 # ogsq50 is the PAL variant, build separately if needed
 build "ogsq50"  "STEP_OGSQ50"  "ogsq50"

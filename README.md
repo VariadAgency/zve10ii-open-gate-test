@@ -8,19 +8,22 @@
 
 | Mode | Resolution | State |
 |---|---|---|
-| **4K 24p HEVC** (`--exact32`) | 3840 × 2560, 23.976p | ✅ **clean, full** |
-| **4K 50p HEVC** (`--path50`) | 3840 × 2560, 50p | ✅ records, **needs a bottom crop** (valid image to ~line 2332; 12 of 15 bitrate/chroma modes run) |
+| **XAVC HS 4K 24p HEVC** (`--exact32`) | 3840 × 2560, 23.976p | ✅ **clean, full**, hardware-confirmed |
+| **XAVC HS 4K 50p HEVC** (`--path50`) | 3840 × 2560, 50p | ✅ records, **needs a bottom crop** (valid image to ~line 2332; 12 of 15 bitrate/chroma modes; avoid 4:2:2) |
+| **XAVC S-I 4K All-Intra** (`--si`) | 3840 × 2560, 24/25p | 🟡 **port built + emulated** (19/19 sites, 0 mismatch). An A6700 contributor proved S-I open gate decodes clean at this window. **Not yet tested on this camera — needs a V90 card** (XAVC S-I won't select on V60). |
+
+> **Card note:** this camera has only a V60 card on hand. XAVC HS and long-GOP XAVC S work on V60; **XAVC S-I needs V90**, so the S-I path is built but untested here. Long-GOP XAVC S open gate crashes (below).
 
 ### What does not work (verified)
 
 | Case | Why |
 |---|---|
-| **XAVC S / S-I, all 4K** | H.264 level limit: 3840 × 2560 = 38,400 macroblocks > 36,864 (L5.1/L5.2). On top of that the AVC encoder crashes with the open-gate sensor window in general — confirmed twice on hardware, even with a fully consistent 2448-line build. Not usable. |
+| **Long-GOP XAVC S 4K** | 3840 × 2560 = 38,400 macroblocks > the H.264 L5.1 cap of 36,864, and the long-GOP AVC encoder crashes with the open-gate window in general — confirmed twice on hardware, even with a consistent 2448-line build. Not usable. (**S-I / All-Intra avoids this** — higher level, intra-only — see the mode table.) |
 | **Native 25p** | XAVC HS 4K offers no 25p in the menu (only 24p / 50p / 100p). The record mode is absent from `appFw.so` (no frame-rate enum, no record setting), so it cannot be unlocked — only reached via a 50p clip in a 25p timeline. |
 | **25p / 30p in HEVC** | These rates exist only in XAVC S (AVC), not in the HEVC path. |
 | **100p / 120p** | Likely a hardware readout limit; not built or tested. |
 
-4K open gate here is a HEVC-only path. (HEVC is also above its Level 5.0 nominally, but the decoder tolerates it; AVC does not.)
+Confirmed-on-hardware 4K open gate is a HEVC path. The one AVC route that should work is **S-I (All-Intra)**, which an A6700 contributor demonstrated decoding clean at 3840 × 2560 — built here as `--si`, pending a V90 card to test. Long-GOP AVC does not work.
 
 ### Known separate issue
 
@@ -73,7 +76,13 @@ The check must say **VERDICT READY** before anything is written. When the camera
 
 **Put it back:** add `--putback` to the same command, or just cold boot (battery out for 10 s). Either returns the camera to stock.
 
-Other flags: `--dry-run` (no writes), `--step <name>` (one step). `--s2448` / `--s2448only` are the XAVC S attempts — **they crash**, kept only for the record.
+**Apply — XAVC S-I 4K All-Intra (built, needs a V90 card to test):**
+
+```
+sudo python3 -I zve10ii_apply.py --go --firmware-shown 1.02 --si
+```
+
+Other flags: `--dry-run` (no writes), `--step <name>` (one step). `--s2448` / `--s2448only` are the long-GOP XAVC S attempts — **they crash**, kept only for the record.
 
 ## Safety
 

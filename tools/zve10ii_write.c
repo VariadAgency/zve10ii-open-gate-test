@@ -68,6 +68,10 @@
 #include "write_outsz2448_zve10ii_v1.h"
 #define STEP_KIND_WORDS 1
 #define STEP_NAME "outsz2448"
+#elif defined(STEP_OGFILESI)
+#include "write_ogfilesi2560_zve10ii_v1.h"
+#define STEP_KIND_MP 1
+#define STEP_NAME "ogfilesi"
 #else
 #error "define one of STEP_OUTSZ STEP_LCDFILL STEP_DMMWB STEP_OGSQ STEP_OGSQ50 STEP_OGSQ32 STEP_OGFILE STEP_OGFILE_HS STEP_OGFILE_HS50 STEP_OGFILE_S2448"
 #endif

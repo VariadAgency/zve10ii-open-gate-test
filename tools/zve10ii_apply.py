@@ -347,6 +347,7 @@ def main():
     ap.add_argument("--path50", action="store_true", help="50/60p test path: ogsq50 sensor + ogfile_hs50 encoder (24/25/50p HEVC)")
     ap.add_argument("--s2448", action="store_true", help="XAVC S path: ogsq32 window + ogfile_s2448 (HEVC 2560 + AVC/XAVC S 2448, level-conformant)")
     ap.add_argument("--s2448only", action="store_true", help="XAVC S consistent path: everything at 3840x2448 (outsz2448 + ogfile_2448u, HEVC also 2448)")
+    ap.add_argument("--si", action="store_true", help="XAVC S-I (All-Intra) path: ogsq32 window + ogfilesi (full 3840x2560, ported from a6700 verified S-I design)")
     args = ap.parse_args()
 
     if args.hevc_only:
@@ -387,6 +388,13 @@ def main():
             "ogfile_hs": ("ogfile_2448u", "libJit_zve10ii_ogfile_2448u%s.so" % pb, "av-cam.bin + libmpr.so (ALL codecs @ 3840x2448, consistent)"),
         }
         steps = [((swap[st[0]][0], swap[st[0]][1], st[2], swap[st[0]][2]) if st[0] in swap else st) for st in steps]
+    if args.si:
+        pb = "_putback" if args.putback else "_apply"
+        swap = {
+            "ogsq":      ("ogsq32",    "libJit_zve10ii_ogsq32%s.so" % pb,    "sensor cells + records (exact 3:2 window 5952x3968)"),
+            "ogfile_hs": ("ogfilesi",  "libJit_zve10ii_ogfilesi%s.so" % pb,  "av-cam.bin + libmpr.so (XAVC S-I 4K 3840x2560, 24/25p All-Intra)"),
+        }
+        steps = [((swap[st[0]][0], swap[st[0]][1], st[2], swap[st[0]][2]) if st[0] in swap else st) for st in steps]
     # Allow --step ogfile_hs without requiring --hevc-only
     ALL_KNOWN_STEPS = {
         "ogfile_hs":         ("ogfile_hs", "libJit_zve10ii_ogfile_hs_apply.so",   WRITE_RESULT_PATH, "av-cam.bin + libmpr.so (HEVC only)"),
@@ -399,6 +407,8 @@ def main():
         "ogfile_hs50_putback": ("ogfile_hs50", "libJit_zve10ii_ogfile_hs50_putback.so", WRITE_RESULT_PATH, "av-cam.bin + libmpr.so putback (HEVC 24/25/50p)"),
         "ogfile_s2448":        ("ogfile_s2448", "libJit_zve10ii_ogfile_s2448_apply.so",   WRITE_RESULT_PATH, "av-cam.bin + libmpr.so (HEVC 2560 + AVC/XAVC S 2448)"),
         "ogfile_s2448_putback": ("ogfile_s2448", "libJit_zve10ii_ogfile_s2448_putback.so", WRITE_RESULT_PATH, "av-cam.bin + libmpr.so putback (HEVC 2560 + AVC 2448)"),
+        "ogfilesi":            ("ogfilesi", "libJit_zve10ii_ogfilesi_apply.so",   WRITE_RESULT_PATH, "XAVC S-I 4K 3840x2560 (All-Intra, ported from a6700)"),
+        "ogfilesi_putback":    ("ogfilesi", "libJit_zve10ii_ogfilesi_putback.so", WRITE_RESULT_PATH, "XAVC S-I 4K putback"),
     }
     if args.step:
         steps = [s for s in steps if s[0] == args.step]
