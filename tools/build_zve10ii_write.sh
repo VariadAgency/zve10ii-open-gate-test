@@ -23,9 +23,15 @@ build "ogsq"    "STEP_OGSQ"    "ogsq"
 build "outsz"   "STEP_OUTSZ"   "outsz"
 build "ogfile"  "STEP_OGFILE"  "ogfile"
 build "ogfile_hs" "STEP_OGFILE_HS" "ogfile_hs"
+build "ogfile_hs50" "STEP_OGFILE_HS50" "ogfile_hs50"
+build "ogfile_s2448" "STEP_OGFILE_S2448" "ogfile_s2448"
+build "ogfile_2448u" "STEP_OGFILE_2448U" "ogfile_2448u"
+build "outsz2448" "STEP_OUTSZ2448" "outsz2448"
 build "lcdfill" "STEP_LCDFILL" "lcdfill"
 # ogsq50 is the PAL variant, build separately if needed
 build "ogsq50"  "STEP_OGSQ50"  "ogsq50"
+# ogsq32 is the EXACT 3:2 window (5952x3968) replacing ogsq to fix the bottom-edge defect
+build "ogsq32"  "STEP_OGSQ32"  "ogsq32"
 
 echo ""
 echo "=== SHA-256 of all write libraries ==="

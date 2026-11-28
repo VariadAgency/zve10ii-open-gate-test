@@ -6,7 +6,9 @@ Run: python3 gen_zve10ii_write.py
 import json, hashlib, struct, sys
 from pathlib import Path
 
-DESIGNS = Path(__file__).resolve().parent.parent / "designs"
+DESIGNS = Path(__file__).resolve().parent / "designs"
+if not DESIGNS.is_dir():
+    DESIGNS = Path(__file__).resolve().parent.parent / "designs"
 OUT = Path(__file__).resolve().parent
 FW = Path(__file__).resolve().parent.parent / "firmware" / "entpackt" / "firmware.tar_unpacked" / "0700_part_image" / "dev"
 
@@ -195,7 +197,7 @@ def main():
     d = json.load((DESIGNS / "dmmwb_zve10ii_v1.json").open())
     emit_dmm("dmmwb_zve10ii_v1", d, OUT / "write_dmmwb_zve10ii_v1.h")
 
-    for name in ("ogsq_zve10ii_v1", "ogsq50_zve10ii_v1"):
+    for name in ("ogsq_zve10ii_v1", "ogsq50_zve10ii_v1", "ogsq32_zve10ii_v1"):
         d = json.load((DESIGNS / (name + ".json")).open())
         emit_sensor(name, d, OUT / ("write_%s.h" % name))
 

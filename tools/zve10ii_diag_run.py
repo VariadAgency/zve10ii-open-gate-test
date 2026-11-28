@@ -7,9 +7,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 A6700_REPO = HERE.parent / "repos" / "a6700-open-gate-test"
-CT1_DIR = A6700_REPO / "windows" / "tools" / "camera_tests" / "CT1_usb_first_contact"
-CT6_DIR = A6700_REPO / "windows" / "tools" / "camera_tests" / "CT6_memory_read_check"
-FW_DIR = HERE.parent / "firmware" / "entpackt" / "firmware.tar_unpacked" / "0700_part_image" / "dev"
+_LOCAL_CT1 = HERE / "camera_tests" / "CT1_usb_first_contact"
+if _LOCAL_CT1.is_dir():
+    CT1_DIR = _LOCAL_CT1
+    CT6_DIR = HERE / "camera_tests" / "CT6_memory_read_check"
+else:
+    CT1_DIR = A6700_REPO / "windows" / "tools" / "camera_tests" / "CT1_usb_first_contact"
+    CT6_DIR = A6700_REPO / "windows" / "tools" / "camera_tests" / "CT6_memory_read_check"
+_FW_REL = Path("firmware") / "entpackt" / "firmware.tar_unpacked" / "0700_part_image" / "dev"
+FW_DIR = next((p / _FW_REL for p in (HERE.parent, HERE.parent.parent.parent) if (p / _FW_REL).is_dir()), HERE.parent / _FW_REL)
 
 _USER_SITE = Path.home() / "Library" / "Python" / ("%d.%d" % sys.version_info[:2]) / "lib" / "python" / "site-packages"
 if _USER_SITE.is_dir() and str(_USER_SITE) not in sys.path:

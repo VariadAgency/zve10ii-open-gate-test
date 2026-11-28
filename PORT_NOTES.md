@@ -1,67 +1,67 @@
 # Port notes — ZV-E10 II (ILCE-ZVE10M2) firmware 1.02
 
-Port of the A6700 open gate (`ogfile2560_hs_s`) to the ZV-E10 II 1.02. Uniform shift per table type; every patch site verified — the stock bytes at the shifted offset match A6700 stock. Designs are in `tools/designs/`, the write engine is `tools/zve10ii_write.c`, the orchestrator is `tools/zve10ii_apply.py`.
+Port of the A6700 open gate to the ZV-E10 II 1.02. Uniform shift per table type; every patch site verified — the stock bytes at the shifted offset match A6700 stock. Designs in `tools/designs/`, write engine `tools/zve10ii_write.c`, orchestrator `tools/zve10ii_apply.py`.
 
 ## Result in brief
 
-| Test | Result |
+| Mode | Result |
 |---|---|
-| XAVC HS 4K, 23.98p/25p, open gate | **Works** (confirmed with the full HS+S patch, 3:2 on screen) |
-| XAVC S 4K, 23.98p/25p, open gate | **Crash** on switching to S (macroblock limit) |
-| XAVC HS 4K, 50p, open gate | **Crash** (red screen — 50p not in the patch set) |
+| 4K 24p HEVC, exact 3:2 (`--exact32`) | **Clean, full 3840 × 2560**, confirmed on hardware with a sample clip |
+| 4K 50p HEVC (`--path50`) | **Records** at 3840 × 2560; bottom-edge defect below ~line 2332 → post crop; 12 of 15 bitrate/chroma modes run |
+| XAVC S / S-I, all 4K | **Crash** (see limits) |
+| Native 25p | Not present in the HEVC menu; absent from `appFw.so` |
 
-**Limit 1 (XAVC S):** H.264 Level 5.1 allows at most 36,864 macroblocks/frame. 3840 × 2560 = 38,400 → over the limit; the AVC hardware encoder crashes. Options: bump the AVC level byte to 6.0 if the encoder honours it; ship HEVC-only (current recommendation); or find and patch the AVC encoder limit check (involved, risky).
-
-**Limit 2 (50p):** the design `ogfile2560_hs_s_zve10ii_v1` covers 23.98p and 25p only. `outsz`/`dmmwb`/`ogsq` move the whole pipeline to 3840 × 2560, but the 50p descriptors in av-cam.bin stay at 3840 × 2160 → mismatch → red screen → restart after ~480 ms. Open item: extend the design with the 50p descriptors.
-
-## What was settled up front (no camera needed)
+## Settled up front (no camera needed)
 
 - **Service route identical to A6700.** `DeviceInfo.xml` byte-for-byte the A6700's.
-- **Raw write buffer identical to A6700.** `DmmCfg.bin` memory id `0x43e` / key `0x57f`: stock unit 20,189,696 (6016 × 3356); parents `0x6fa` = 74,448,896 and `0x74d` = 81,788,928. Open-gate size 23,943,680 (6016 × 3980) fits both with the same headroom as the A6700 (the only difference is the group ids: `0x88`/`0x8c` here vs `0x8a`/`0x8e`). The ZV-E1 small-buffer crash does not apply.
+- **Raw write buffer identical to A6700.** `DmmCfg.bin` memory id `0x43e` / key `0x57f`: stock unit 20,189,696 (6016 × 3356); parents `0x6fa` = 74,448,896 and `0x74d` = 81,788,928. Open-gate size 23,943,680 (6016 × 3980) fits both with A6700 headroom. Only difference: group ids `0x88`/`0x8c` here vs `0x8a`/`0x8e`. No ZV-E1 small-buffer crash.
 
-## Static diff vs A6700 2.00 / FX30
+## Verified limits
 
-Present in ZV-E10 II 1.02: S-Log pieces, de-squeeze, monitor-LUT, focus-breathing, All-Intra. Absent: the A6700's extra AI-AF subject models (insect/bird) — not in the firmware, so not merely menu-gated.
+- **XAVC S / S-I:** 3840 × 2560 = 38,400 macroblocks > the H.264 L5.1/L5.2 cap of 36,864. Beyond that, the AVC encoder crashes with the open-gate sensor window in general — confirmed twice on hardware, including a fully consistent 2448-line build (`--s2448only`). AVC is out; 4K open gate is a HEVC-only path. (HEVC is also nominally above Level 5.0, but the decoder tolerates it.)
+- **Native 25p:** XAVC HS 4K offers only 24p / 50p / 100p. The 25p record mode is absent from `appFw.so` (no frame-rate enum, no record setting), so it cannot be unlocked — only a 50p clip in a 25p timeline.
+- **100p / 120p:** likely a hardware readout limit; not built/tested.
+
+## Solved problems (the hard parts)
+
+### Exact 3:2 window with even PDAF blocks (`ogsq32`)
+
+The first window (`ogsq`) let a phase-detect block bleed into the image (a magenta band) and did not fill 2560. Fixed with **`ogsq32`**: the exact 3:2 window 5952 × 3968, **82 even PDAF blocks** (not the odd 80 that produced the stray block), first row 94. Confirmed on hardware — full bottom edge to line 2556.
+
+### 50p profile mapping (from the `libmpr.so` disassembly)
+
+50p crashed on record because the encoder descriptors were at 2560 but the matching profile metadata stayed at 2160. Which profile belongs to which descriptor could **not** be cracked statically (a firmware-internal permutation). The **disassembly of the `MovieEncodeTable` logic in `libmpr.so`** gave the rule: directory `0x3d5778` → `didx`; `pidx = didx − 25` if `own(didx − 25) == key`, else `didx`; profile base `0x3d7058 + pidx·0x100`, height at `+0x06` / `+0x38` / `+0x8c`. Verified byte-exact on all 12/12 known 24/25p profiles → 12/15 50p profiles built byte-safe. The remaining 3 (profile keys 101801, 101819, 101503) are permutation cycles that can't be resolved byte-safe yet and crash; pick one of the other 12 modes.
+
+### "Per-codec output size" disproven on hardware
+
+The hypothesis that AVC and HEVC could carry different output heights (to fit XAVC S open gate at reduced height) was statically plausible but **disproven on the camera**: `outsz` forces one global 4K height, and AVC at a different height crashes.
 
 ## Write mechanism
 
-- **Coprocessor (dmmwb, ogsq, outsz):** BIONZ XR, AArch64, load base `0x108000`. `sen_dma_transfer` with direction 0 (read) / 1 (write). DMA buffer via `cam_dmm_alloc`, CPU access through `/dev/mem`.
-- **av-cam.bin (ogfile):** main-processor memory at physical `AVCAM_PHYS = 0x401000000` (reserved physical from the kernel cmdline — the file is **not** memory-mapped on the ZV-E10 II, unlike the A6700). Access via `/dev/mem` mmap.
-- **libmpr.so (ogfile):** running-process memory. Mapping address read from `/proc/self/maps`, then `pwrite64` via `/proc/self/mem`.
-- **Transport:** Sony PMCA-RE service USB; `SET_FILE2` writes `/tmp/jiritsu/libJit.so`, whose `__attribute__((constructor))` runs on load. Max 100,000 bytes per transfer.
+- **Coprocessor (dmmwb, ogsq, outsz):** BIONZ XR, AArch64, load base `0x108000`. `sen_dma_transfer` direction 0 (read) / 1 (write). DMA buffer via `cam_dmm_alloc`, CPU access through `/dev/mem`.
+- **av-cam.bin (ogfile):** main-processor memory at physical `AVCAM_PHYS = 0x401000000` (reserved physical from the kernel cmdline — the file is **not** memory-mapped on the ZV-E10 II, unlike the A6700). `/dev/mem` mmap.
+- **libmpr.so (ogfile):** running-process memory. Mapping address from `/proc/self/maps`, then `pwrite64` via `/proc/self/mem`. Addresses here are **10-digit hex** (not 12 as on the A6700) — the original `find_mapping()` fixed-column parser missed libmpr.so; rewritten to delimiter-based parsing.
 
-### libmpr.so mapping (ZV-E10 II)
+## USB bring-up fixes
 
-```
-7f6224d000-7f6250a000 r-xp 00000000  /usr/lib/libmpr.so   (code, 2.8 MB)
-7f6251a000-7f62523000 r--p 002bd000  /usr/lib/libmpr.so   (rodata)
-7f62523000-7f62592000 rw-p 002c6000  /usr/lib/libmpr.so   (data)
-```
-
-**10-digit hex addresses** here (not 12 as on the A6700) — see bug 3.
-
-## Patch coverage — `ogfile2560_hs_s_zve10ii_v1`
-
-- Framerates: **23.98p and 25p only.**
-- HEVC descriptors: 12 (level byte 150, Level 5.0).
-- AVC descriptors: 17 (level byte 51, Level 5.1) — these are the ones that overflow at 3840 × 2560.
-- Shared: clip-format row 1 (`0x3a6450`), unit-type row 3 (`0x3a84c8`).
-- libmpr.so AVC: MP4 height (`0x1fd690`), comb rows (`0x2a7f86`, `0x2a7fb6`).
-- libmpr.so HEVC: MP4 height (`0x1fd6dc`), comb rows (`0x2a7ffe`, `0x2a802e`).
-
-`ogfile_apply` = HS+S (101 av-cam spans + 6 libmpr spans). `ogfile_hs_apply` = HEVC only (50 av-cam spans + 3 libmpr spans) — the recommended build.
-
-## Bugs fixed during bring-up
-
-1. **USB reconnect timeout.** The camera often did not return as Mass Storage within 30 s after a service cycle. Fix in `zve10ii_apply.py`: reconnect timeout 30 → 60 s, 8 s USB settle wait, 4 s retry interval.
-2. **`--step --skip-check` reconnect.** The first step without a prior service cycle waited for a reconnect that never came. Fix: `need_reconnect` flag; first step uses a direct connect.
-3. **`find_mapping()` and 10-digit hex.** `/proc/self/maps` on the ZV-E10 II has 10-digit addresses (e.g. `7f6224d000`), not 12 as on the A6700; the old fixed-column parser checked the wrong character for permissions and missed libmpr.so. Fix: delimiter-based parsing, independent of address width. (Diagnosed with a maps-diagnostic library; result in `camera_private`, which is local and not published.)
-4. **Service-mode switch timeout too short.** `wait_for_service_device()` waited 5 s; the ZV-E10 II often needed longer after several cycles. Fix: 30 s.
-5. **`driver=none` after a cycle.** The camera appeared as Mass Storage but macOS did not load the mass-storage driver, so USB timed out. Fix: unplug/replug the cable (no battery pull — RAM patches stay).
+Reconnect timeout 30 → 60 s + 8 s settle wait; service-switch timeout 5 → 30 s; `find_mapping()` for 10-digit addresses; `--step --skip-check` first-step direct connect; on `driver=none`, unplug/replug the cable (no battery pull — patches stay).
 
 ## Open items
 
-1. 50p descriptors missing from the design.
-2. XAVC S (AVC) at 3840 × 2560 over the H.264 L5.1 macroblock limit.
-3. USB reliability; step-by-step (`--step --skip-check`) is the most reliable path but needs manual waits.
-4. No open-gate sample clip captured and analysed yet.
+1. **50p bottom edge** (valid to ~2332, not 2556). The exact-3:2 window for the 50p sensor mode `0x820` (`ogsq50_32`) is not buildable — no template, non-integer geometry, no stock reference to byte-verify. Workaround: crop ~228 px off the bottom in post → clean 3840 × 2332 (~1.65:1).
+2. **50p: 3 modes crash** (profile keys 101801, 101819, 101503).
+3. **Shutter-speed crash** (separate): change the shutter after apply, then record → red screen / crash, at 24p and 50p, any codec. Workaround: don't touch the shutter after apply. Cause not investigated.
+4. XAVC S fundamentally blocked (AVC encoder + macroblock limit).
+
+## Apply flags
+
+All: `sudo python3 -I zve10ii_apply.py --go --firmware-shown 1.02 --hevc-only <FLAG>`
+
+| Flag | Purpose | Steps | Usable |
+|---|---|---|---|
+| `--exact32` | 24p clean, full 3840 × 2560 | dmmwb → ogsq32 → outsz → ogfile_hs → lcdfill | ✅ |
+| `--path50` | 50p, 3840 × 2560 (crop needed) | dmmwb → ogsq50 → outsz → ogfile_hs50 → lcdfill | ✅ (12/15 modes) |
+| `--s2448` | XAVC S attempt (HEVC 2560 + AVC 2448) | dmmwb → ogsq32 → outsz → ogfile_s2448 → lcdfill | ❌ crashes |
+| `--s2448only` | XAVC S consistent (all 2448) | dmmwb → ogsq32 → outsz2448 → ogfile_2448u → lcdfill | ❌ crashes |
+
+Before each apply: cold boot on the still position, set the format first. Each apply starts with a read-only check (VERDICT READY) and ends with a read-only dump.

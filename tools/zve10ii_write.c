@@ -40,6 +40,10 @@
 #include "write_ogsq50_zve10ii_v1.h"
 #define STEP_KIND_SENSOR 1
 #define STEP_NAME "ogsq50"
+#elif defined(STEP_OGSQ32)
+#include "write_ogsq32_zve10ii_v1.h"
+#define STEP_KIND_SENSOR 1
+#define STEP_NAME "ogsq32"
 #elif defined(STEP_OGFILE)
 #include "write_ogfile2560_hs_s_zve10ii_v1.h"
 #define STEP_KIND_MP 1
@@ -48,8 +52,24 @@
 #include "write_ogfile2560_hs_zve10ii_v1.h"
 #define STEP_KIND_MP 1
 #define STEP_NAME "ogfile_hs"
+#elif defined(STEP_OGFILE_HS50)
+#include "write_ogfile2560_hs50_zve10ii_v1.h"
+#define STEP_KIND_MP 1
+#define STEP_NAME "ogfile_hs50"
+#elif defined(STEP_OGFILE_S2448)
+#include "write_ogfileS2448_zve10ii_v1.h"
+#define STEP_KIND_MP 1
+#define STEP_NAME "ogfile_s2448"
+#elif defined(STEP_OGFILE_2448U)
+#include "write_ogfile2448uniform_zve10ii_v1.h"
+#define STEP_KIND_MP 1
+#define STEP_NAME "ogfile_2448u"
+#elif defined(STEP_OUTSZ2448)
+#include "write_outsz2448_zve10ii_v1.h"
+#define STEP_KIND_WORDS 1
+#define STEP_NAME "outsz2448"
 #else
-#error "define one of STEP_OUTSZ STEP_LCDFILL STEP_DMMWB STEP_OGSQ STEP_OGSQ50 STEP_OGFILE STEP_OGFILE_HS"
+#error "define one of STEP_OUTSZ STEP_LCDFILL STEP_DMMWB STEP_OGSQ STEP_OGSQ50 STEP_OGSQ32 STEP_OGFILE STEP_OGFILE_HS STEP_OGFILE_HS50 STEP_OGFILE_S2448"
 #endif
 
 #ifndef PUTBACK

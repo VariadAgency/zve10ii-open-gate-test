@@ -358,7 +358,7 @@ print("\n" + "=" * 70)
 print("5. ogsq_zve10ii_v1 / ogsq50_zve10ii_v1 — Sensor-Designs")
 print("=" * 70)
 
-for dname in ("ogsq_zve10ii_v1", "ogsq50_zve10ii_v1"):
+for dname in ("ogsq_zve10ii_v1", "ogsq50_zve10ii_v1", "ogsq32_zve10ii_v1"):
     dpath = DESIGNS / f"{dname}.json"
     if dpath.exists():
         d = json.loads(dpath.read_text())
