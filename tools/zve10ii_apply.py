@@ -439,7 +439,7 @@ def main():
 
     if not args.go or args.firmware_shown != FIRMWARE:
         raise SystemExit("needs --go --firmware-shown %s" % FIRMWARE)
-    if os.geteuid() != 0:
+    if sys.platform != "win32" and os.geteuid() != 0:
         raise SystemExit("needs root (sudo). Nothing sent.")
 
     c.EXPECTED_FIRMWARE = FIRMWARE
